@@ -1,31 +1,18 @@
-diff --git a/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js b/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
---- a/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
-+++ b/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
-@@ -153,6 +153,11 @@
- 		o = s.option(form.ListValue, 'online_wallpaper', _('Wallpaper source'));
- 		o.value('none', _('Built-in'));
- 		o.value('bing', _('Bing'));
-+		o.value('ghser', _('ACG'));
-+		o.value('dmoe', _('ACG (dmoe)'));
-+		o.value('alcy', _('ACG (alcy)'));
-+		o.value('paulzzh', _('ACG (Touhou)'));
-+		o.value('lolicon', _('ACG (Pixiv)'));
- 		o.value('unsplash', _('Unsplash'));
- 		o.value('wallhaven', _('Wallhaven'));
- 		o.default = 'none';
-
 diff --git a/luci-theme-argon/Makefile b/luci-theme-argon/Makefile
-index 476ad2a..457f145 100644
+index c27713f..4f1177b 100644
 --- a/luci-theme-argon/Makefile
 +++ b/luci-theme-argon/Makefile
-@@ -13,4 +13,4 @@
+@@ -26,7 +26,7 @@ else
+ PKG_PO_VERSION:=v$(PKG_VERSION)
+ endif
  
 -CONFIG_LUCI_CSSTIDY:=
 +LUCI_MINIFY_CSS:=0
  # Ship template source across stable and snapshot runtimes. Precompiled
  # bytecode would require the SDK's ucode format (see issue #715).
+ # Disable this package's build step as well, avoiding LuCI's opt-out warning.
 diff --git a/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js b/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
-index 9124018..5791e47 100644
+index 6f0c90b..426668e 100644
 --- a/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
 +++ b/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
 @@ -191,6 +191,21 @@ const SlideAnimations = {
@@ -50,30 +37,105 @@ index 9124018..5791e47 100644
  /**
   * Argon Theme Menu Module
   * Handles rendering and interaction of the main navigation menu and sidebar
+diff --git a/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js b/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
+index c640a13..7ba5a6c 100644
+--- a/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
++++ b/luci-theme-argon/htdocs/luci-static/resources/view/argon-config.js
+@@ -158,6 +158,19 @@ return view.extend({
+ 		o = s.option(form.ListValue, 'online_wallpaper', _('Wallpaper source'));
+ 		o.value('none', _('Built-in'));
+ 		o.value('bing', _('Bing'));
++		o.value('ghser', _('ACG (LoliAPI)'));
++		o.value('dmoe', _('ACG (dmoe)'));
++		o.value('alcy', _('ACG (alcy)'));
++		o.value('paulzzh', _('ACG (Touhou)'));
++		o.value('lolicon', _('ACG (Pixiv)'));
++		o.value('mtyqx', _('ACG (mtyqx)'));
++		o.value('horosama', _('ACG (Horosama)'));
++		o.value('paugram', _('ACG (Paugram)'));
++		o.value('nekos', _('ACG (Nekos)'));
++		o.value('picsum', _('Photo (Picsum)'));
++		o.value('weirain', _('Scenery (Weirain)'));
++		o.value('bing_biturl', _('Bing (biturl)'));
++		o.value('art', _('Art (Cleveland)'));
+ 		o.value('unsplash', _('Unsplash'));
+ 		o.value('wallhaven', _('Wallhaven'));
+ 		o.default = 'none';
 diff --git a/luci-theme-argon/root/usr/libexec/rpcd/luci.argon_wallpaper b/luci-theme-argon/root/usr/libexec/rpcd/luci.argon_wallpaper
+index 4982792..3c52103 100755
 --- a/luci-theme-argon/root/usr/libexec/rpcd/luci.argon_wallpaper
 +++ b/luci-theme-argon/root/usr/libexec/rpcd/luci.argon_wallpaper
-@@ -25,6 +25,23 @@
- 			sed 's/1920x1080/UHD/g')"
- 		[ -n "${picpath}" ] && echo "https://www.bing.com${picpath}"
+@@ -46,6 +46,73 @@ fetch_pic_url() {
+ 			esac
+ 		done
  		;;
 +	ghser)
-+		local picurl="$(wget -T6 -qO- "https://www.98qy.com/sjbz/api.php?format=json" | jsonfilter -qe '@.imgurl' | sed 's|^http:|https:|')"
-+		[ -n "${picurl}" ] && echo "${picurl}"
++		# 98qy.com (the old ghser API) no longer resolves; keep the legacy
++		# configuration key working by serving the LoliAPI pool instead.
++		echo "https://www.loliapi.com/acg/pc/"
 +		;;
 +	dmoe)
 +		echo "https://www.dmoe.cc/random.php"
 +		;;
 +	alcy)
-+		echo "https://t.alcy.cc/moe"
++		echo "https://t.alcy.cc/pc"
 +		;;
 +	paulzzh)
 +		echo "https://img.paulzzh.com/touhou/random?size=pc"
 +		;;
 +	lolicon)
-+		local picurl="$(wget -T6 -qO- "https://api.lolicon.app/setu/v2?r18=0&num=1&size=regular" | jsonfilter -qe '@.data[0].urls.regular' | sed 's|^http:|https:|')"
++		local picurl="$(fetch_url "https://api.lolicon.app/setu/v2?r18=0&num=1&size=regular" |
++			jsonfilter -qe '@.data[0].urls.regular')"
++		[ -n "${picurl}" ] && echo "${picurl}"
++		;;
++	mtyqx)
++		echo "https://api.mtyqx.cn/api/random.php"
++		;;
++	horosama)
++		echo "https://api.horosama.com/random.php"
++		;;
++	paugram)
++		echo "https://api.paugram.com/wallpaper/?source=acg"
++		;;
++	nekos)
++		local picurl="$(fetch_url "https://nekos.life/api/v2/img/wallpaper" |
++			jsonfilter -qe '@.url')"
++		[ -n "${picurl}" ] && echo "${picurl}"
++		;;
++	picsum)
++		# Lorem Picsum: curated landscape/urban photography, always 16:9.
++		echo "https://picsum.photos/1920/1080"
++		;;
++	weirain)
++		# Weirain: random nature and city scenery.
++		echo "https://api.weirain.com/fj"
++		;;
++	bing_biturl)
++		# Bing daily photo mirror, faster than www.bing.com from mainland CN.
++		echo "https://bing.biturl.top/?resolution=1920&format=image&index=$(( $(date +%s) / 86400 % 8 ))&mkt=zh-CN"
++		;;
++	art)
++		# Cleveland Museum of Art open-access collection (CC0). Pick a
++		# landscape-oriented painting so the login background is not cropped.
++		local skip i w h picurl meta
++		skip=$(( $(date +%s) % 1500 ))
++		meta="$(fetch_url "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&q=landscape&limit=20&skip=${skip}&fields=images" 8)"
++		i=0
++		while [ "$i" -lt 20 ]; do
++			w="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.width")"
++			h="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.height")"
++			[ -n "$w" ] && [ -n "$h" ] || { i=$((i + 1)); continue; }
++			[ "$w" -ge 1000 ] 2>/dev/null || { i=$((i + 1)); continue; }
++			if [ "$w" -gt $((h * 5 / 4)) ] && [ "$w" -lt $((h * 5 / 2)) ]; then
++				picurl="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.url")"
++				break
++			fi
++			i=$((i + 1))
++		done
++		# Fall back to the first usable image when no 16:9 scene is found.
++		[ -n "${picurl}" ] || picurl="$(printf '%s' "$meta" | jsonfilter -e '@.data[0].images.web.url')"
 +		[ -n "${picurl}" ] && echo "${picurl}"
 +		;;
  	unsplash)
  		if [ -n "$API_KEY" ]; then
- 			wget -T3 -qO- "https://api.unsplash.com/photos/random?client_id=${API_KEY}" |
+ 			fetch_url "https://api.unsplash.com/photos/random?client_id=${API_KEY}" |

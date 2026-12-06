@@ -47,20 +47,70 @@ fetch_pic_url() {
 		done
 		;;
 	ghser)
-		local picurl="$(wget -T6 -qO- "https://www.98qy.com/sjbz/api.php?format=json" | jsonfilter -qe '@.imgurl' | sed 's|^http:|https:|')"
-		[ -n "${picurl}" ] && echo "${picurl}"
+		# 98qy.com (the old ghser API) no longer resolves; keep the legacy
+		# configuration key working by serving the LoliAPI pool instead.
+		echo "https://www.loliapi.com/acg/pc/"
 		;;
 	dmoe)
 		echo "https://www.dmoe.cc/random.php"
 		;;
 	alcy)
-		echo "https://t.alcy.cc/moe"
+		echo "https://t.alcy.cc/pc"
 		;;
 	paulzzh)
 		echo "https://img.paulzzh.com/touhou/random?size=pc"
 		;;
 	lolicon)
-		local picurl="$(wget -T6 -qO- "https://api.lolicon.app/setu/v2?r18=0&num=1&size=regular" | jsonfilter -qe '@.data[0].urls.regular' | sed 's|^http:|https:|')"
+		local picurl="$(fetch_url "https://api.lolicon.app/setu/v2?r18=0&num=1&size=regular" |
+			jsonfilter -qe '@.data[0].urls.regular')"
+		[ -n "${picurl}" ] && echo "${picurl}"
+		;;
+	mtyqx)
+		echo "https://api.mtyqx.cn/api/random.php"
+		;;
+	horosama)
+		echo "https://api.horosama.com/random.php"
+		;;
+	paugram)
+		echo "https://api.paugram.com/wallpaper/?source=acg"
+		;;
+	nekos)
+		local picurl="$(fetch_url "https://nekos.life/api/v2/img/wallpaper" |
+			jsonfilter -qe '@.url')"
+		[ -n "${picurl}" ] && echo "${picurl}"
+		;;
+	picsum)
+		# Lorem Picsum: curated landscape/urban photography, always 16:9.
+		echo "https://picsum.photos/1920/1080"
+		;;
+	weirain)
+		# Weirain: random nature and city scenery.
+		echo "https://api.weirain.com/fj"
+		;;
+	bing_biturl)
+		# Bing daily photo mirror, faster than www.bing.com from mainland CN.
+		echo "https://bing.biturl.top/?resolution=1920&format=image&index=$(( $(date +%s) / 86400 % 8 ))&mkt=zh-CN"
+		;;
+	art)
+		# Cleveland Museum of Art open-access collection (CC0). Pick a
+		# landscape-oriented painting so the login background is not cropped.
+		local skip i w h picurl meta
+		skip=$(( $(date +%s) % 1500 ))
+		meta="$(fetch_url "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&q=landscape&limit=20&skip=${skip}&fields=images" 8)"
+		i=0
+		while [ "$i" -lt 20 ]; do
+			w="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.width")"
+			h="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.height")"
+			[ -n "$w" ] && [ -n "$h" ] || { i=$((i + 1)); continue; }
+			[ "$w" -ge 1000 ] 2>/dev/null || { i=$((i + 1)); continue; }
+			if [ "$w" -gt $((h * 5 / 4)) ] && [ "$w" -lt $((h * 5 / 2)) ]; then
+				picurl="$(printf '%s' "$meta" | jsonfilter -e "@.data[${i}].images.web.url")"
+				break
+			fi
+			i=$((i + 1))
+		done
+		# Fall back to the first usable image when no 16:9 scene is found.
+		[ -n "${picurl}" ] || picurl="$(printf '%s' "$meta" | jsonfilter -e '@.data[0].images.web.url')"
 		[ -n "${picurl}" ] && echo "${picurl}"
 		;;
 	unsplash)
