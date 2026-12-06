@@ -1,5 +1,5 @@
 diff --git a/luci-app-netdata/Makefile b/luci-app-netdata/Makefile
-index e069c4855..4e0a58e1c 100644
+index e069c48..4e0a58e 100644
 --- a/luci-app-netdata/Makefile
 +++ b/luci-app-netdata/Makefile
 @@ -7,7 +7,7 @@ include $(TOPDIR)/rules.mk
@@ -12,15 +12,15 @@ index e069c4855..4e0a58e1c 100644
  LUCI_DESCRIPTION:=Real-time performance monitoring
  
 diff --git a/netdata/Makefile b/netdata/Makefile
-index 3982b3dbb..de798a688 100644
+index 66ca6b6..cdaaba3 100644
 --- a/netdata/Makefile
 +++ b/netdata/Makefile
-@@ -40,7 +40,7 @@ define Package/netdata
-   DEPENDS:=+zlib +libuuid +libuv +libmnl +liblz4 +libjson-c +libyaml +libopenssl +libcurl +protobuf +libzstd +libpcre2
+@@ -44,7 +44,7 @@ define Package/netdata
+ 	$(if $(CONFIG_NETDATA_PYTHON),+python3-light +python3-yaml +python3-urllib3)
    TITLE:=Real-time performance monitoring tool
    URL:=https://www.netdata.cloud/
 -  PROVIDES:=netdata-ssl
 +#  PROVIDES:=netdata-ssl
+   MENUCONFIG:=1
  endef
  
- define Package/netdata/description
