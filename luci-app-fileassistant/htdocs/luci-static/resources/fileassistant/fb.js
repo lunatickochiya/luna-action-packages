@@ -7,6 +7,7 @@ String.prototype.replaceAll = function(search, replacement) {
   var listElem = document.getElementById("list-content");
   listElem.onclick = handleClick;
   var currentPath;
+  var pkgExts = ['ipk'];
   var pathElem = document.getElementById("current-path");
   pathElem.onblur = function () {
     update_list(this.value.trim());
@@ -34,12 +35,11 @@ String.prototype.replaceAll = function(search, replacement) {
 
   function installPath(filename, isdir) {
     if (isdir === "1") {
-      alert('这是一个目录，请选择 ipk 文件进行安装！');
+      alert('这是一个目录，请选择安装包文件进行安装！');
       return;
     }
-    var isipk = isIPK(filename);
-    if (isipk === 0) {
-      alert('只允许安装 ipk 格式的文件！');
+    if (pkgExts.indexOf(getExt(filename)) === -1) {
+      alert('当前系统仅支持安装 ' + pkgExts.map(function (e) { return '.' + e; }).join(' / ') + ' 格式的安装包！');
       return;
     }
     var c = confirm('你确定要安装 ' + filename + ' 吗？');
@@ -51,23 +51,18 @@ String.prototype.replaceAll = function(search, replacement) {
         },
         function (x, res) {
           if (res.ec === 0) {
-            location.reload();
             alert('安装成功!');
+            location.reload();
           } else {
-            alert('安装失败，请检查文件格式!');
+            alert('安装失败!' + (res.msg ? '\n\n' + res.msg : ''));
           }
       });
     }
   }
 
-  function isIPK(filename) {
-    var index= filename.lastIndexOf(".");
-    var ext = filename.substr(index+1);
-    if (ext === 'ipk') {
-      return 1;
-    } else {
-      return 0;
-    }
+  function getExt(filename) {
+    var index = filename.lastIndexOf(".");
+    return index > -1 ? filename.substr(index + 1).toLowerCase() : '';
   }
 
   function renamePath(filename) {
@@ -177,9 +172,7 @@ String.prototype.replaceAll = function(search, replacement) {
           };
 		  
 		  var install_btn = '<button class="cbi-button cbi-button-install" style="visibility: hidden;">安装</button>';
-          var index= o.filename.lastIndexOf(".");
-		  var ext = o.filename.substr(index+1);
-          if (ext === 'ipk') {
+          if (pkgExts.indexOf(getExt(o.filename)) > -1) {
             install_btn = '<button class="cbi-button cbi-button-install">安装</button>';
           }
 		  
@@ -214,6 +207,9 @@ String.prototype.replaceAll = function(search, replacement) {
         {path: path},
         function (x, res) {
           if (res.ec === 0) {
+            if (Array.isArray(res.exts)) {
+              pkgExts = res.exts;
+            }
             refresh_list(res.data, path);
           }
           else {

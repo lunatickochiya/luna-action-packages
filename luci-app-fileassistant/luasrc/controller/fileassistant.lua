@@ -31,18 +31,68 @@ function index()
 
 end
 
-function list_response(path, success)
+local function shellquote(s)
+    return "'" .. (tostring(s):gsub("'", "'\\''")) .. "'"
+end
+
+local function find_bin(candidates, marker)
+    for _, bin in ipairs(candidates) do
+        if nixio.fs.access(bin) then
+            return bin
+        end
+    end
+    if marker and nixio.fs.access(marker) then
+        return candidates[1]:match("[^/]+$")
+    end
+    return nil
+end
+
+local function apk_bin()
+    return find_bin({ "/usr/bin/apk", "/sbin/apk", "/bin/apk" }, "/lib/apk/db/installed")
+end
+
+local function opkg_bin()
+    return find_bin({ "/bin/opkg", "/usr/bin/opkg", "/usr/sbin/opkg" }, "/usr/lib/opkg/status")
+end
+
+-- 返回当前系统支持的安装包格式，例如 { "apk" } 或 { "ipk" }
+local function supported_pkg_exts()
+    local exts = {}
+    if apk_bin() then
+        exts[#exts + 1] = "apk"
+    end
+    if opkg_bin() then
+        exts[#exts + 1] = "ipk"
+    end
+    return exts
+end
+
+local function run_pkg_install(cmd)
+    local marker = "__FILEASSISTANT_EXIT__"
+    local output = luci.sys.exec("(" .. cmd .. ") 2>&1; echo " .. marker .. ":$?")
+    local code = output:match(marker .. ":(%d+)%s*$")
+    output = output:gsub(marker .. ":%d+%s*$", "")
+    output = output:gsub("^%s+", ""):gsub("%s+$", "")
+    if #output > 2000 then
+        output = output:sub(-2000)
+    end
+    return code == "0", output
+end
+
+function list_response(path, success, message)
     luci.http.prepare_content("application/json")
     local result
     if success then
         local rv = scandir(path)
         result = {
             ec = 0,
-            data = rv
+            data = rv,
+            exts = supported_pkg_exts()
         }
     else
         result = {
-            ec = 1
+            ec = 1,
+            msg = message or ""
         }
     end
     luci.http.write_json(result)
@@ -89,26 +139,35 @@ function fileassistant_rename()
 end
 
 function fileassistant_install()
-    local filepath = luci.http.formvalue("filepath")
+    local filepath = luci.http.formvalue("filepath") or ""
     local isdir = luci.http.formvalue("isdir")
-    local ext = filepath:match(".+%.(%w+)$")
+    local ext = filepath:match("%.([%w]+)$")
+    ext = ext and ext:lower()
     filepath = filepath:gsub("<>", "/")
-    filepath = filepath:gsub(" ", "\ ")
-    local success
+    local success, message
+    local apk, opkg = apk_bin(), opkg_bin()
     if isdir == "1" then
-        success = false  
+        success, message = false, "不能安装目录，请选择安装包文件！"
+    elseif ext == "apk" then
+        if apk then
+            success, message = run_pkg_install(shellquote(apk) .. " --allow-untrusted add " .. shellquote(filepath))
+        else
+            success, message = false, "当前系统未使用 apk 包管理器，无法安装 .apk 文件！"
+        end
     elseif ext == "ipk" then
-        success = installIPK(filepath)
+        if opkg then
+            success, message = run_pkg_install(shellquote(opkg) .. " --force-depends install " .. shellquote(filepath))
+        else
+            success, message = false, "当前系统未使用 opkg 包管理器，无法安装 .ipk 文件！"
+        end
     else
-        success = false
+        success, message = false, "只允许安装 .ipk 或 .apk 格式的安装包！"
     end
-    list_response(nixio.fs.dirname(filepath), success)
-end
-
-function installIPK(filepath)
-    luci.sys.exec('opkg --force-depends install "'..filepath..'"')
-    luci.sys.exec('rm -rf /tmp/luci-*')
-    return true;
+    if success then
+        luci.sys.call('rm -rf /tmp/luci-*')
+        message = nil
+    end
+    list_response(nixio.fs.dirname(filepath), success, message)
 end
 
 function fileassistant_upload()
