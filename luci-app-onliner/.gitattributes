@@ -1,0 +1,7 @@
+* text=auto
+*.sh text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+Makefile text eol=lf
+root/etc/config/onliner text eol=lf
+root/etc/uci-defaults/* text eol=lf
