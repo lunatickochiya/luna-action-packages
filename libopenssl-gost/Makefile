@@ -7,7 +7,7 @@ PKG_RELEASE:=4
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/gost-engine/engine.git
-PKG_SOURCE_VERSION:=fd929c3adcbedbba3cc975e4f50a1f41eda221dd
+PKG_SOURCE_VERSION:=065a7e7063e69a4f04bcd8dd70a253f65a6350c4
 
 PKG_MAINTAINER:=
 PKG_LICENSE:=Apache-2.0
