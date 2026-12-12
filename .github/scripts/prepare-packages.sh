@@ -105,6 +105,11 @@ main() {
   printf '::endgroup::\n'
 
   printf '::group::Prepare packages - clean metadata and apply DIY overlay\n'
+  CURRENT_OPERATION='remove obsolete cups DNS-SD patch'
+  # cups 2.4.21 已包含该补丁内容（_cups_getdata_t 已有 num_local/local_dests），
+  # 上游 jjm2473/luci-app-cupsd 仍在下发；保留会在 prepare 阶段 hunk FAILED。
+  rm -f cups/patches/001-fix-dest-enum-without-dnssd.patch
+
   CURRENT_OPERATION='remove nested VCS metadata'
   find . -mindepth 2 -maxdepth 2 -type d \( -name .git -o -name .svn \) -prune -exec rm -rf {} +
   overlay_diy_packages
