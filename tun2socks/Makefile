@@ -6,7 +6,7 @@ PKG_RELEASE:=3
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/xjasonlyu/tun2socks.git
-PKG_SOURCE_VERSION:=a28d36d0bc2f90e5c93dfb9b580354d28be9c8b1
+PKG_SOURCE_VERSION:=0031bdbd3c003a5af33cff1c627de60355189834
 
 PKG_MAINTAINER:=Konstantine Shevlakov <shevlako@132lan.ru>
 PKG_LICENSE:=GPL-3.0
